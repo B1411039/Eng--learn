@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOEIC Quest: 800分挑戰賽</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --secondary: #10B981;
+            --accent: #F59E0B;
+            --bg: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text: #1F2937;
+            --danger: #EF4444;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; }
+        
+        body { margin: 0; background-color: var(--bg); color: var(--text); }
+
+        /* Header */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+        .hero h1 { margin-bottom: 0.5rem; font-size: 2.5rem; }
+        .hero p { color: #666; max-width: 600px; margin: 0 auto; }
+
+        /* Topic Grid */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .topic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .topic-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            border-top: 5px solid var(--primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .topic-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .topic-icon { font-size: 3rem; margin-bottom: 1rem; display: block; }
+        .topic-title { font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem; }
+        .topic-desc { color: #666; font-size: 0.9rem; line-height: 1.5; }
+        .progress-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--bg);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        /* Modal / Quiz Interface */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .quiz-box {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-tag {
+            background: var(--accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            margin: 1.5rem 0;
+            line-height: 1.6;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .option-btn {
+            padding: 1rem;
+            border: 2px solid #E5E7EB;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .option-btn:hover { border-color: var(--primary); background: #EEF2FF; }
+        
+        .option-btn.correct { background: var(--secondary); color: white; border-color: var(--secondary); }
+        .option-btn.wrong { background: var(--danger); color: white; border-color: var(--danger); }
+
+        .explanation {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: #F0FDF4;
+            border-left: 4px solid var(--secondary);
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .explanation h4 { margin: 0 0 0.5rem 0; color: var(--secondary); }
+
+        .btn-close {
+            margin-top: 1.5rem;
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--text);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 1.8rem; }
+            .topic-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="font-weight:900; font-size: 1.2rem;">TOEIC Quest 🚀</div>
+        <div class="stats-bar">
+            <span>🏆 Score: <b id="score">0</b></span>
+            <span>⚡ Level: <b id="level">Novice</b></span>
+        </div>
+    </header>
+
+    <div class="hero">
+        <h1>Road to TOEIC 800</h1>
+        <p>選擇一個商業情境任務，挑戰擬真試題。透過互動解析累積經驗值，目標獲得黃金證書！</p>
+    </div>
+
+    <div class="container">
+        <div class="topic-grid" id="topicGrid">
+            </div>
+    </div>
+
+    <div class="modal-overlay" id="quizModal">
+        <div class="quiz-box">
+            <span class="question-tag" id="qCategory">Part 5: Incomplete Sentences</span>
+            <div class="question-text" id="qText">Loading...</div>
+            <div class="options-grid" id="qOptions">
+                </div>
+            <div class="explanation" id="qExplanation">
+                <h4>🎯 解析</h4>
+                <p id="explainText"></p>
+            </div>
+            <button class="btn-close" onclick="closeModal()">Close / Next</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 資料結構 (模擬後端資料) ---
+        const gameData = {
+            score: 0,
+            level: 'Novice',
+            topics: [
+                {
+                    id: 1,
+                    title: "Business Meetings",
+                    icon: "💼",
+                    desc: "會議安排、議程討論與談判技巧。重點單字：agenda, consensus, minutes.",
+                    color: "#4F46E5",
+                    questions: [
+                        {
+                            text: "The meeting has been _______ until next Tuesday due to the CEO's unexpected business trip.",
+                            options: ["canceled", "postponed", "decided", "operated"],
+                            correct: 1, // Index of correct answer
+                            explanation: "關鍵字是 'until next Tuesday'（直到下週二）。postpone (延期) 符合語意。Cancel (取消) 通常不接 until 表示延到某時。"
+                        },
+                        {
+                            text: "We need to reach a _______ regarding the budget cuts before noon.",
+                            options: ["consensus", "conscience", "construction", "consequence"],
+                            correct: 0,
+                            explanation: "Reach a consensus (達成共識) 是常見商業片語。Conscience 是良心，Consequence 是後果。"
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: "Office Correspondence",
+                    icon: "📧",
+                    desc: "商業信件、備忘錄與公告。重點文法：時態、倒裝句、主動被動。",
+                    color: "#10B981",
+                    questions: [
+                        {
+                            text: "Hardly _______ into the office when the phone started ringing.",
+                            options: ["had he walked", "he had walked", "did he walk", "he walked"],
+                            correct: 0,
+                            explanation: "Hardly...when... (一...就...) 的倒裝句型。Hardly 置首，句子需倒裝且用過去完成式 (had + S + Vpp)。"
+                        },
+                        {
+                            text: "Please _______ the attached document for the detailed itinerary.",
+                            options: ["review", "reviews", "reviewing", "reviewed"],
+                            correct: 0,
+                            explanation: "祈使句 (Please...) 後面應接原形動詞。Review (審閱) 為正確答案。"
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: "Travel & Dining",
+                    icon: "✈️",
+                    desc: "出差行程、預訂飯店與商務宴客。重點場景：機場、餐廳、飯店。",
+                    color: "#F59E0B",
+                    questions: [
+                        {
+                            text: "All passengers are required to _______ their boarding passes prior to entering the gate.",
+                            options: ["present", "presence", "presenting", "presentation"],
+                            correct: 0,
+                            explanation: "Be required to + V (原形動詞)。Present 在此當動詞，意為「出示」。"
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // --- 2. 應用程式邏輯 ---
+
+        function init() {
+            renderTopics();
+            updateStats();
+        }
+
+        function renderTopics() {
+            const grid = document.getElementById('topicGrid');
+            grid.innerHTML = '';
+            
+            gameData.topics.forEach(topic => {
+                const card = document.createElement('div');
+                card.className = 'topic-card';
+                card.style.borderTopColor = topic.color;
+                card.onclick = () => startQuiz(topic);
+                
+                card.innerHTML = `
+                    <div class="progress-badge">Task Available</div>
+                    <span class="topic-icon">${topic.icon}</span>
+                    <h3 class="topic-title">${topic.title}</h3>
+                    <p class="topic-desc">${topic.desc}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        let currentQuestion = null;
+
+        function startQuiz(topic) {
+            // 隨機選題 (簡單模擬)
+            const randomIndex = Math.floor(Math.random() * topic.questions.length);
+            currentQuestion = topic.questions[randomIndex];
+            
+            // UI 更新
+            document.getElementById('qCategory').innerText = topic.title + " Challenge";
+            document.getElementById('qText').innerText = currentQuestion.text;
+            document.getElementById('qExplanation').style.display = 'none';
+            
+            const optionsDiv = document.getElementById('qOptions');
+            optionsDiv.innerHTML = '';
+            
+            currentQuestion.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsDiv.appendChild(btn);
+            });
+
+            document.getElementById('quizModal').style.display = 'flex';
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            // 鎖定按鈕防止重複點擊
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(btn => btn.disabled = true);
+
+            if (selectedIndex === currentQuestion.correct) {
+                // 答對
+                btnElement.classList.add('correct');
+                gameData.score += 20;
+                playSound('success'); // 模擬音效
+            } else {
+                // 答錯
+                btnElement.classList.add('wrong');
+                // 顯示正確答案
+                allBtns[currentQuestion.correct].classList.add('correct');
+            }
+            
+            // 顯示解析
+            document.getElementById('explainText').innerText = currentQuestion.explanation;
+            document.getElementById('qExplanation').style.display = 'block';
+            
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('score').innerText = gameData.score;
+            
+            // 簡單的等級系統
+            let level = "Novice";
+            if (gameData.score > 100) level = "Intermediate";
+            if (gameData.score > 500) level = "Advanced";
+            if (gameData.score > 800) level = "TOEIC Master";
+            
+            document.getElementById('level').innerText = level;
+        }
+
+        function closeModal() {
+            document.getElementById('quizModal').style.display = 'none';
+        }
+
+        // 點擊遮罩關閉
+        document.getElementById('quizModal').addEventListener('click', (e) => {
+            if (e.target.id === 'quizModal') closeModal();
+        });
+
+        function playSound(type) {
+            // 這裡可以加入實際的 Audio API
+            console.log("Playing sound:", type);
+        }
+
+        // 啟動
+        init();
+
+    </script>
+</body>
+</html>
